@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hash Identifier</title><style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef7;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.card{background:#131c2e;border:1px solid #24334d;border-radius:20px;padding:28px;max-width:560px;width:100%}h1{font-size:1.5rem;margin:0 0 6px}p.sub{color:#9fb2cc;margin:0 0 20px;font-size:.95rem}input,textarea{width:100%;padding:14px;border-radius:12px;border:1px solid #2c3d5c;background:#0b1220;color:#fff;font-size:1rem}textarea{min-height:150px;font-family:ui-monospace,monospace;font-size:.85rem}ul{margin:14px 0 0;padding-left:20px;color:#c9d6ea}li{margin:6px 0}.note{margin-top:18px;font-size:.82rem;color:#7d90ad}.warn{color:#fbbf24}</style></head>
+<body><main class="card">
+<h1>🔎 Hash Identifier</h1>
+<p class="sub">Paste a hash value to see what it <b>looks like</b>. Runs only in your browser — nothing is sent anywhere, and nothing is cracked.</p>
+<input id="v" placeholder="Paste a hash value…" autocomplete="off" spellcheck="false">
+<ul id="out"></ul>
+<p class="note warn">⚠️ Format guess, not proof — different algorithms can look identical. / এটা শুধু format দেখে অনুমান, প্রমাণ নয়।</p>
+</main><script>
+const HEX={8:["CRC32 (checksum)"],32:["MD5","NTLM","MD4"],40:["SHA-1","RIPEMD-160"],56:["SHA-224","SHA3-224"],64:["SHA-256","SHA3-256","BLAKE2s-256"],96:["SHA-384","SHA3-384"],128:["SHA-512","SHA3-512","BLAKE2b-512"]};
+const PRE=[[ /^\$2[aby]\$\d{2}\$/,"bcrypt"],[/^\$argon2(id|i|d)\$/,"Argon2"],[/^\$1\$/,"md5crypt"],[/^\$5\$/,"sha256crypt"],[/^\$6\$/,"sha512crypt"],[/^\$7\$/,"scrypt"],[/^\$pbkdf2[-_]/,"PBKDF2"],[/^\*[0-9A-Fa-f]{40}$/,"MySQL 4.1+ password hash"]];
+function identify(raw){const v=raw.trim();if(!v)return[];
+ for(const[p,n]of PRE)if(p.test(v))return[n+" — known prefix / পরিচিত prefix"];
+ if(/^eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(v))return["JWT — not a hash / hash নয়"];
+ if(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(v))return["UUID — an ID, not a hash / hash নয়"];
+ if(/^[0-9a-fA-F]+$/.test(v)){const n=HEX[v.length];return n?n.map(x=>x+" ("+v.length+" hex = "+(v.length*4)+" bits)"):["Unknown — "+v.length+" hex chars matches no common digest / অজানা দৈর্ঘ্য"];}
+ if(/^[A-Za-z0-9+/]+={0,2}$/.test(v)&&v.length%4===0)return["Possibly base64 — decode first, then re-check / আগে decode করুন"];
+ return["Unknown format / অজানা format"];}
+const input=document.getElementById("v"),out=document.getElementById("out");
+input.addEventListener("input",()=>{out.innerHTML=identify(input.value).map(t=>`<li>${t}</li>`).join("");});
+</script></body></html>
